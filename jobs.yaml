@@ -1,0 +1,27 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: model-install
+spec:
+  ttlSecondsAfterFinished: 100
+  template:
+    spec:
+      containers:
+        - name: model-install
+          image: curlimages/curl:latest
+          command:
+            - sh
+            - -c
+            - |
+              # Wait for Ollama service
+              until curl -f http://ollama:11434/api/version; do
+                echo "Waiting for Ollama..."
+                sleep 5
+              done
+
+              # Pull essential models
+              curl -X POST http://ollama:11434/api/pull \
+                -H "Content-Type: application/json" \
+                -d '{"name": "starcoder2:7b"}'
+      restartPolicy: OnFailure
+  backoffLimit: 3
